@@ -96,7 +96,7 @@ export function buildTradeUpdateEvents(
     });
   }
 
-  if (update.sharesFilled !== undefined && existingTrade.sharesFilled !== null) {
+  if (update.sharesFilled != null && existingTrade.sharesFilled !== null) {
     const previousShares = Number(existingTrade.sharesFilled);
 
     if (update.sharesFilled > previousShares) {
