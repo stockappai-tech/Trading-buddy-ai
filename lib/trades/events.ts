@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient, Trade, TradeEventType } from "@prisma/client";
+import { TradeEventType, type Prisma, type PrismaClient, type Trade } from "@prisma/client";
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
@@ -69,19 +69,19 @@ export function buildTradeUpdateEvents(
     existingTrade.status !== "open" &&
     update.actualEntry !== undefined
   ) {
-    events.push({
-      tradeId: existingTrade.id,
-      eventType: "TRADE_OPENED",
-      price: update.actualEntry,
-      shares: update.sharesFilled ?? existingTrade.sharesFilled,
-      note: null
+      events.push({
+        tradeId: existingTrade.id,
+        eventType: TradeEventType.TRADE_OPENED,
+        price: update.actualEntry,
+        shares: update.sharesFilled ?? existingTrade.sharesFilled,
+        note: null
     });
   }
 
   if (hasChangedNumber(update.stopLoss, existingTrade.stopLoss)) {
     events.push({
       tradeId: existingTrade.id,
-      eventType: "STOP_MOVED",
+      eventType: TradeEventType.STOP_MOVED,
       price: update.stopLoss ?? null,
       note: null
     });
@@ -90,7 +90,7 @@ export function buildTradeUpdateEvents(
   if (hasChangedNumber(update.takeProfit, existingTrade.takeProfit)) {
     events.push({
       tradeId: existingTrade.id,
-      eventType: "TARGET_CHANGED",
+      eventType: TradeEventType.TARGET_CHANGED,
       price: update.takeProfit ?? null,
       note: null
     });
@@ -102,7 +102,7 @@ export function buildTradeUpdateEvents(
     if (update.sharesFilled > previousShares) {
       events.push({
         tradeId: existingTrade.id,
-        eventType: "SHARES_ADDED",
+        eventType: TradeEventType.SHARES_ADDED,
         shares: update.sharesFilled - previousShares,
         note: null
       });
@@ -111,7 +111,7 @@ export function buildTradeUpdateEvents(
     if (update.sharesFilled < previousShares) {
       events.push({
         tradeId: existingTrade.id,
-        eventType: "SHARES_REDUCED",
+        eventType: TradeEventType.SHARES_REDUCED,
         shares: previousShares - update.sharesFilled,
         note: null
       });
@@ -124,7 +124,7 @@ export function buildTradeUpdateEvents(
   ) {
     events.push({
       tradeId: existingTrade.id,
-      eventType: "FULL_EXIT",
+      eventType: TradeEventType.FULL_EXIT,
       price: null,
       shares: update.sharesFilled ?? existingTrade.sharesFilled,
       note: null
@@ -134,7 +134,7 @@ export function buildTradeUpdateEvents(
   if (update.note && update.note.trim().length > 0) {
     events.push({
       tradeId: existingTrade.id,
-      eventType: "NOTE_ADDED",
+      eventType: TradeEventType.NOTE_ADDED,
       note: update.note.trim()
     });
   }

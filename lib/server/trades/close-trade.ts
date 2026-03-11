@@ -1,4 +1,4 @@
-import { Prisma, type Trade } from "@prisma/client";
+import { Prisma, TradeEventType, type Trade } from "@prisma/client";
 import { z } from "zod";
 
 import { withDb } from "@/lib/server/db";
@@ -93,7 +93,7 @@ export async function closeTradeForUser(
 
       await createTradeEvent(tx, {
         tradeId,
-        eventType: "FULL_EXIT",
+        eventType: TradeEventType.FULL_EXIT,
         price: averageExitPrice,
         shares: existingTrade.sharesFilled,
         note: parsed.data.exitReason ?? null
