@@ -1,0 +1,190 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --color-bg: 7 11 18;
+  --color-fg: 245 247 251;
+  --color-panel: 14 19 28;
+  --color-panel-elevated: 20 27 39;
+  --color-border: 255 255 255;
+  --color-accent: 126 231 216;
+  --color-accent-foreground: 5 16 13;
+  --color-muted: 154 168 189;
+  --color-positive: 84 211 154;
+  --color-negative: 255 123 123;
+  --color-warning: 244 190 107;
+  --glass-white: 255 255 255;
+  --glass-highlight: 255 255 255;
+  --glass-shadow: 2 6 16;
+  --radius-panel: 32px;
+  --radius-card: 24px;
+  --radius-control: 20px;
+  --shadow-panel: 0 18px 48px rgba(2, 6, 16, 0.42);
+  --shadow-glass: 0 10px 32px rgba(2, 6, 16, 0.28);
+  --shadow-float: 0 22px 54px rgba(0, 0, 0, 0.38);
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+  background-image: theme("backgroundImage.app-ambient");
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(142, 163, 191, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 163, 191, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at center, black, transparent 85%);
+}
+
+a {
+  @apply text-inherit no-underline;
+}
+
+::selection {
+  @apply bg-accent text-accentForeground;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-tight text-foreground;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .surface-panel {
+    @apply rounded-panel border shadow-panel backdrop-blur-glass;
+    background-color: rgb(var(--color-panel) / 0.75);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-panel), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .surface-card {
+    @apply rounded-card border shadow-glass backdrop-blur-glass;
+    background-color: rgb(var(--color-panel-elevated) / 0.8);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .surface-floating {
+    @apply rounded-panel border shadow-float backdrop-blur-dock;
+    background-color: rgb(var(--color-panel) / 0.68);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: var(--shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .glass-highlight {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glass-highlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+    mask-image: linear-gradient(to bottom, black, transparent 55%);
+  }
+
+  .data-tile {
+    @apply rounded-card border px-4 py-4 shadow-glass backdrop-blur-glass;
+    background-color: rgb(var(--color-panel-elevated) / 0.9);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .field-shell {
+    @apply rounded-control border text-foreground shadow-glass backdrop-blur-glass;
+    background-color: rgb(var(--color-panel-elevated) / 0.88);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .field-shell:focus-within {
+    border-color: rgb(var(--color-accent) / 0.4);
+    box-shadow:
+      0 0 0 1px rgba(126, 231, 216, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      var(--shadow-glass);
+  }
+
+  .button-primary {
+    @apply inline-flex items-center justify-center rounded-control bg-accent px-4 py-2 font-medium text-accentForeground transition-all duration-200 ease-apple;
+    box-shadow:
+      0 8px 22px rgba(126, 231, 216, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .button-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 12px 28px rgba(126, 231, 216, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .button-secondary {
+    @apply inline-flex items-center justify-center rounded-control border px-4 py-2 font-medium text-foreground transition-all duration-200 ease-apple backdrop-blur-glass;
+    background-color: rgb(var(--color-panel-elevated) / 0.82);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .button-secondary:hover {
+    border-color: rgb(var(--color-accent) / 0.3);
+    background-color: rgb(var(--color-accent) / 0.1);
+    color: rgb(var(--color-accent));
+  }
+
+  .button-destructive {
+    @apply inline-flex items-center justify-center rounded-control px-4 py-2 font-medium text-white transition-all duration-200 ease-apple;
+    background: rgba(255, 123, 123, 0.9);
+    box-shadow:
+      0 8px 24px rgba(255, 123, 123, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .pill-status {
+    @apply inline-flex items-center rounded-pill border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.22em] backdrop-blur-glass;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .tabbar-shell {
+    @apply rounded-panel border backdrop-blur-dock;
+    background-color: rgb(var(--color-panel) / 0.72);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .modal-shell {
+    @apply rounded-[34px] border backdrop-blur-dock;
+    background-color: rgb(var(--color-panel) / 0.82);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, 0.44),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .chart-shell {
+    @apply rounded-card border backdrop-blur-glass;
+    background-color: rgb(var(--color-panel-elevated) / 0.7);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+}

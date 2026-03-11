@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String         @id @default(uuid()) @db.Uuid
+  email          String         @unique
+  displayName    String?
+  timezone       String         @default("America/New_York")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  trades         Trade[]
+  dailySummaries DailySummary[]
+}
+
+model Trade {
+  id                String         @id @default(uuid()) @db.Uuid
+  userId            String         @db.Uuid
+  ticker            String
+  side              TradeSide
+  status            TradeStatus    @default(planned)
+  strategy          String?
+  plannedEntry      Decimal?       @db.Decimal(14, 4)
+  actualEntry       Decimal?       @db.Decimal(14, 4)
+  stopLoss          Decimal?       @db.Decimal(14, 4)
+  takeProfit        Decimal?       @db.Decimal(14, 4)
+  sharesFilled      Decimal?       @db.Decimal(18, 8)
+  averageEntryPrice Decimal?       @db.Decimal(14, 4)
+  averageExitPrice  Decimal?       @db.Decimal(14, 4)
+  openedAt          DateTime?
+  closedAt          DateTime?
+  realizedPnl       Decimal?       @db.Decimal(14, 2)
+  entryReason       String?
+  exitReason        String?
+  marketCondition   String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events            TradeEvent[]
+  notes             TradeNote[]
+  emotionLogs       EmotionLog[]
+  bestDailySummary  DailySummary[] @relation("BestTrade")
+  worstDailySummary DailySummary[] @relation("WorstTrade")
+
+  @@index([userId, status])
+  @@index([userId, ticker])
+  @@index([openedAt])
+}
+
+model TradeEvent {
+  id        String         @id @default(uuid()) @db.Uuid
+  tradeId   String         @db.Uuid
+  eventType TradeEventType
+  price     Decimal?       @db.Decimal(14, 4)
+  shares    Decimal?       @db.Decimal(18, 8)
+  note      String?
+  createdAt DateTime       @default(now())
+  trade     Trade          @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@index([tradeId, createdAt(sort: Desc)])
+}
+
+model TradeNote {
+  id        String        @id @default(uuid()) @db.Uuid
+  tradeId   String        @db.Uuid
+  noteType  TradeNoteType
+  content   String
+  createdAt DateTime      @default(now())
+  trade     Trade         @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@index([tradeId, createdAt(sort: Desc)])
+}
+
+model EmotionLog {
+  id           String       @id @default(uuid()) @db.Uuid
+  tradeId      String       @db.Uuid
+  stage        EmotionStage
+  emotionLabel String
+  intensity    Int?
+  sourceText   String?
+  createdAt    DateTime     @default(now())
+  trade        Trade        @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@index([tradeId, createdAt(sort: Desc)])
+}
+
+model DailySummary {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  summaryDate   DateTime  @db.Date
+  totalTrades   Int?
+  totalWinners  Int?
+  totalLosers   Int?
+  totalBreakeven Int?
+  grossProfit   Decimal?  @db.Decimal(14, 2)
+  grossLoss     Decimal?  @db.Decimal(14, 2)
+  netPnl        Decimal?  @db.Decimal(14, 2)
+  winRate       Decimal?  @db.Decimal(6, 3)
+  averageWinner Decimal?  @db.Decimal(14, 2)
+  averageLoser  Decimal?  @db.Decimal(14, 2)
+  bestTradeId   String?   @db.Uuid
+  worstTradeId  String?   @db.Uuid
+  keyStrength   String?
+  keyMistake    String?
+  aiSummaryText String?
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bestTrade     Trade?    @relation("BestTrade", fields: [bestTradeId], references: [id], onDelete: SetNull)
+  worstTrade    Trade?    @relation("WorstTrade", fields: [worstTradeId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, summaryDate])
+  @@index([userId, summaryDate(sort: Desc)])
+}
+
+enum TradeSide {
+  long
+  short
+}
+
+enum TradeStatus {
+  planned
+  open
+  closed
+  canceled
+}
+
+enum TradeOutcome {
+  win
+  loss
+  breakeven
+}
+
+enum TradeEventType {
+  TRADE_OPENED
+  STOP_MOVED
+  TARGET_CHANGED
+  SHARES_ADDED
+  SHARES_REDUCED
+  PARTIAL_EXIT
+  FULL_EXIT
+  NOTE_ADDED
+}
+
+enum TradeNoteType {
+  pre_trade_note
+  live_trade_note
+  post_trade_note
+  market_note
+  discipline_note
+  setup_note
+}
+
+enum EmotionStage {
+  pre
+  during
+  post
+}
