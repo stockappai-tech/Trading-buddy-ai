@@ -5,7 +5,10 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   ChartNoAxesColumn,
+  GraduationCap,
+  History,
   House,
+  MessageSquare,
   Mic,
   Settings2
 } from "lucide-react";
@@ -16,6 +19,9 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { href: "/dashboard", label: "Home", icon: House },
   { href: "/journal", label: "Journal", icon: BookOpen },
+  { href: "/history", label: "History", icon: History },
+  { href: "/academy", label: "Academy", icon: GraduationCap },
+  { href: "/coach", label: "Coach", icon: MessageSquare },
   { href: "/analytics", label: "Analytics", icon: ChartNoAxesColumn },
   { href: "/profile", label: "Profile", icon: Settings2 }
 ] as const;
@@ -105,6 +111,32 @@ export function BottomTabBar() {
               );
             })}
           </nav>
+
+          <div className="mt-6 rounded-3xl border border-accent/20 bg-accent/5 p-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+              Premium Feature
+            </p>
+            <div className="mt-2 flex items-center justify-between">
+              <span className="text-sm font-medium text-foreground">AI Coach</span>
+              <span className="pill-status border-accent/20 bg-accent/10 text-accent">Unlocked</span>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Personalized trading advice with three coaching personas
+            </p>
+          </div>
+
+          <div className="mt-4 rounded-3xl border border-accent/20 bg-accent/5 p-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+              Premium Feature
+            </p>
+            <div className="mt-2 flex items-center justify-between">
+              <span className="text-sm font-medium text-foreground">Trading Academy</span>
+              <span className="pill-status border-accent/20 bg-accent/10 text-accent">Unlocked</span>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Structured lessons on techniques, risk management, and psychology
+            </p>
+          </div>
         </div>
 
         <div className="mt-6 rounded-3xl border border-white/10 bg-white/5 p-4">
@@ -126,7 +158,7 @@ export function BottomTabBar() {
         <div className="pointer-events-auto relative w-full max-w-md">
           <nav className="tabbar-shell flex items-end justify-between px-5 pb-3 pt-3">
             <div className="flex flex-1 justify-between pr-9">
-              {tabs.slice(0, 2).map((tab) => {
+              {tabs.slice(0, 4).map((tab) => {
                 const Icon = tab.icon;
                 const isActive = pathname === tab.href;
 
@@ -157,17 +189,21 @@ export function BottomTabBar() {
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsActionSheetOpen((current) => !current)}
-              aria-label="Log trade"
-              className="absolute left-1/2 top-0 flex h-16 w-16 -translate-x-1/2 -translate-y-5 items-center justify-center rounded-full border border-white/20 bg-accent text-accentForeground shadow-float transition-transform duration-200 ease-apple hover:scale-[1.02]"
+            <Link
+              href="/live-session"
+              aria-label="Live Session"
+              className={cn(
+                "absolute left-1/2 top-0 flex h-16 w-16 -translate-x-1/2 -translate-y-5 items-center justify-center rounded-full border border-white/20 shadow-float transition-transform duration-200 ease-apple hover:scale-[1.02]",
+                pathname === "/live-session"
+                  ? "bg-accent text-accentForeground"
+                  : "bg-accent text-accentForeground"
+              )}
             >
               <Mic className="h-6 w-6" />
-            </button>
+            </Link>
 
             <div className="flex flex-1 justify-between pl-9">
-              {tabs.slice(2).map((tab) => {
+              {tabs.slice(4).map((tab) => {
                 const Icon = tab.icon;
                 const isActive = pathname === tab.href;
 

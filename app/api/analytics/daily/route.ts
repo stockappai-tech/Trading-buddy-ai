@@ -1,25 +1,21 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from 'next/server';
+import { AnalyticsService } from '@/lib/server/analytics';
 
-import { withDb } from "@/lib/server/db";
-
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const summaries = await withDb((db) =>
-      db.dailySummary.findMany({
-        orderBy: {
-          summaryDate: "desc"
-        },
-        take: 14
-      })
-    );
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+    const startDate = new Date(searchParams.get('startDate') || new Date().toISOString());
+    const endDate = new Date(searchParams.get('endDate') || new Date().toISOString());
 
-    return NextResponse.json({ data: summaries });
+    if (!userId) {
+      return NextResponse.json({ error: 'Missing userId' }, { status: 400 });
+    }
+
+    const metrics = await AnalyticsService.getPerformanceMetrics(userId, startDate, endDate);
+
+    return NextResponse.json(metrics);
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Unexpected server error"
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 });
   }
 }

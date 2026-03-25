@@ -47,6 +47,26 @@ export interface BrowserSpeechRecognition extends EventTarget {
   stop(): void;
 }
 
+export type SessionProcessingResult = {
+  transcript: string;
+  extractedData: {
+    trades?: Array<{
+      ticker?: string;
+      action?: string;
+      price?: number;
+      buyPrice?: number;
+      sellPrice?: number;
+      stopLoss?: number;
+      takeProfit?: number;
+      pnl?: number;
+    }>;
+    emotions?: string[];
+    notes?: string[];
+  };
+  summary: string;
+  conclusions: string[];
+};
+
 export type BrowserSpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
 
 declare global {
