@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Target, TrendingUp, DollarSign, CheckCircle } from "lucide-react";
+import { Target, TrendingUp, DollarSign, TrendingDown, CheckCircle } from "lucide-react";
 
 interface DailyGoals {
   maxTrades: number;
   profitTarget: number;
+  maxLoss: number;
 }
 
 interface DailyGoalsProps {
@@ -28,6 +28,14 @@ export function DailyGoalsSection({ goals, onGoalsChange, disabled = false }: Da
     onGoalsChange({
       ...goals,
       profitTarget: Math.max(0, Math.min(10000, numValue)) // Limit between 0-10000
+    });
+  };
+
+  const handleMaxLossChange = (value: string) => {
+    const numValue = parseFloat(value) || 0;
+    onGoalsChange({
+      ...goals,
+      maxLoss: Math.max(0, Math.min(10000, numValue)) // Limit between 0-10000
     });
   };
 
@@ -55,7 +63,7 @@ export function DailyGoalsSection({ goals, onGoalsChange, disabled = false }: Da
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             {goals.maxTrades > 0 && (
               <div className="flex items-center gap-4 p-4 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 transition-all duration-300 hover:bg-white/15 hover:scale-[1.02]">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20 shadow-sm">
@@ -76,6 +84,18 @@ export function DailyGoalsSection({ goals, onGoalsChange, disabled = false }: Da
                 <div>
                   <p className="text-sm text-muted">Profit Target</p>
                   <p className="text-2xl font-bold text-foreground">${goals.profitTarget.toFixed(2)}</p>
+                </div>
+              </div>
+            )}
+
+            {goals.maxLoss > 0 && (
+              <div className="flex items-center gap-4 p-4 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 transition-all duration-300 hover:bg-white/15 hover:scale-[1.02]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20 shadow-sm">
+                  <TrendingDown className="h-6 w-6 text-accent" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted">Max Loss</p>
+                  <p className="text-2xl font-bold text-foreground">${goals.maxLoss.toFixed(2)}</p>
                 </div>
               </div>
             )}
@@ -145,9 +165,31 @@ export function DailyGoalsSection({ goals, onGoalsChange, disabled = false }: Da
           </div>
           <p className="text-xs text-muted">Daily profit target in dollars</p>
         </div>
+
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <TrendingDown className="h-4 w-4" />
+            Max Loss
+          </label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">$</span>
+            <input
+              type="number"
+              value={goals.maxLoss || ""}
+              onChange={(e) => handleMaxLossChange(e.target.value)}
+              disabled={disabled}
+              min="0"
+              max="10000"
+              step="0.01"
+              placeholder="e.g., 200.00"
+              className="w-full rounded-lg border border-white/20 bg-white/5 pl-7 pr-3 py-2 text-foreground placeholder:text-muted focus:border-accent/50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+            />
+          </div>
+          <p className="text-xs text-muted">Maximum loss allowed for today</p>
+        </div>
       </div>
 
-      {(goals.maxTrades > 0 || goals.profitTarget > 0) && (
+      {(goals.maxTrades > 0 || goals.profitTarget > 0 || goals.maxLoss > 0) && (
         <div className="mt-4 rounded-lg bg-accent/5 p-3">
           <p className="text-sm text-accent">
             🎯 Goal: {goals.maxTrades > 0 && `${goals.maxTrades} trades`}

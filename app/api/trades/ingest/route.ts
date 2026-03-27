@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const result = await VerificationService.processTradeUpdate(
       tradeId,
       data,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (source as any) || "USER"
     );
 
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
       confidence: result.confidenceScore
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Ingestion Error:', error);
     return NextResponse.json({ error: 'Failed to ingest trade' }, { status: 500 });
   }

@@ -31,18 +31,29 @@ interface DayData {
   sessions: Session[];
 }
 
+type SessionsApiError = {
+  error: string;
+};
+
 export default function HistoryPage() {
   const [data, setData] = useState<DayData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d'>('30d');
+  const [error, setError] = useState<string | null>(null);
+  const [selectedPeriod, setSelectedPeriod] = useState<'today' | '7d' | '30d' | '90d' | '180d' | '1y' | 'all'>('30d');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const fetchHistory = async () => {
+      setLoading(true);
+      setError(null);
+
       try {
         const endDate = new Date();
         const startDate = new Date();
 
         switch (selectedPeriod) {
+          case 'today':
+            break;
           case '7d':
             startDate.setDate(endDate.getDate() - 7);
             break;
@@ -52,22 +63,46 @@ export default function HistoryPage() {
           case '90d':
             startDate.setDate(endDate.getDate() - 90);
             break;
+          case '180d':
+            startDate.setDate(endDate.getDate() - 180);
+            break;
+          case '1y':
+            startDate.setFullYear(endDate.getFullYear() - 1);
+            break;
+          case 'all':
+            startDate.setFullYear(2020, 0, 1);
+            break;
         }
 
         const response = await fetch(
           `/api/sessions?userId=user_123&startDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}`
         );
-        const historyData = await response.json();
+        const historyData = (await response.json()) as DayData[] | SessionsApiError;
+
+        if (!response.ok) {
+          throw new Error(
+            typeof historyData === 'object' && historyData && 'error' in historyData
+              ? historyData.error
+              : 'Failed to fetch history'
+          );
+        }
+
+        if (!Array.isArray(historyData)) {
+          throw new Error('History response was not an array.');
+        }
+
         setData(historyData);
       } catch (error) {
         console.error("Failed to fetch history:", error);
+        setData([]);
+        setError(error instanceof Error ? error.message : 'Failed to fetch history');
       } finally {
         setLoading(false);
       }
     };
 
     fetchHistory();
-  }, [selectedPeriod]);
+  }, [refreshKey, selectedPeriod]);
 
   const getTradeIcon = (action?: string) => {
     switch (action?.toLowerCase()) {
@@ -135,11 +170,15 @@ export default function HistoryPage() {
       />
 
       {/* Period Selector */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {[
-          { key: '7d' as const, label: 'Last 7 days' },
-          { key: '30d' as const, label: 'Last 30 days' },
-          { key: '90d' as const, label: 'Last 90 days' }
+          { key: 'today' as const, label: 'Today' },
+          { key: '7d' as const, label: '1W' },
+          { key: '30d' as const, label: '30D' },
+          { key: '90d' as const, label: '90D' },
+          { key: '180d' as const, label: '180D' },
+          { key: '1y' as const, label: '1Y' },
+          { key: 'all' as const, label: 'All' },
         ].map((period) => (
           <button
             key={period.key}
@@ -157,12 +196,24 @@ export default function HistoryPage() {
 
       {/* History Content */}
       <div className="space-y-6">
-        {data.length === 0 ? (
+        {error ? (
+          <div className="rounded-3xl border border-red-500/20 bg-red-500/10 p-8 shadow-panel text-center">
+            <Mic className="mx-auto mb-4 h-12 w-12 text-red-300" />
+            <h3 className="mb-2 text-lg font-semibold text-foreground">Unable to load history</h3>
+            <p className="mb-4 text-red-200">{error}</p>
+            <button
+              onClick={() => setRefreshKey((current) => current + 1)}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-accentForeground hover:bg-accent/90 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : data.length === 0 ? (
           <div className="rounded-3xl border border-border bg-panelElevated p-8 shadow-panel text-center">
             <Mic className="h-12 w-12 text-muted mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-foreground mb-2">No sessions found</h3>
             <p className="text-muted mb-4">
-              You haven't completed any live sessions in the selected time period yet.
+              You haven&apos;t completed any live sessions in the selected time period yet.
             </p>
             <Link
               href="/live-session"

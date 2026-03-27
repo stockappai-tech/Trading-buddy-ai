@@ -73,14 +73,22 @@ export default function AnalyticsPage() {
         ];
 
         // Fetch AI insights
-        const insightsResponse = await fetch(`/api/insights?userId=user_123&limit=10`);
-        const insightsData = await insightsResponse.json();
-        const insights: AIInsight[] = insightsData.map((item: any) => ({
-          id: item.id,
-          date: item.date,
-          conclusion: item.conclusion,
-          type: item.type
-        }));
+        let insights: AIInsight[] = [];
+        try {
+          const insightsResponse = await fetch(`/api/insights?userId=user_123&limit=10`);
+          const insightsData = await insightsResponse.json();
+          if (Array.isArray(insightsData)) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            insights = insightsData.map((item: any) => ({
+              id: item.id,
+              date: item.date,
+              conclusion: item.conclusion,
+              type: item.type
+            }));
+          }
+        } catch {
+          // Insights unavailable — continue with empty list
+        }
 
         setStats(mockStats);
         setPerformanceData(mockPerformanceData);

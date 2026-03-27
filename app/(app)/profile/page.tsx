@@ -1,4 +1,6 @@
+import { BrokerSettings } from "@/components/broker/broker-settings";
 import { Header } from "@/components/layout/header";
+import { ProfileSubscription } from "@/components/profile/profile-subscription";
 
 export default function ProfilePage() {
   return (
@@ -9,17 +11,11 @@ export default function ProfilePage() {
         description="Manage preferences, voice behavior, subscription access, and the personal rules that shape your trading workflow."
       />
 
-      <section className="surface-card glass-highlight p-5">
-        <p className="font-mono text-xs uppercase tracking-[0.22em] text-accent">Subscription</p>
-        <div className="mt-3 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">Trading Buddy Pro</h2>
-            <p className="mt-1 text-sm text-muted">
-              Unlock advanced analytics, deeper psychology insights, and richer summaries.
-            </p>
-          </div>
-          <span className="pill-status border-accent/20 bg-accent/10 text-accent">Active</span>
-        </div>
+      <ProfileSubscription />
+
+      <section>
+        <h2 className="text-lg font-semibold text-foreground mb-4">Broker integration</h2>
+        <BrokerSettings />
       </section>
 
       <section className="space-y-3">

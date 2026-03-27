@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Mic, Sparkles, Waves } from "lucide-react";
 
 import { VoiceCommandButton } from "@/components/voice/VoiceCommandButton";
 import { processTranscript } from "@/lib/voice/processTranscript";
@@ -128,6 +129,12 @@ export function VoiceTranscriptInput({ onProcessed }: VoiceTranscriptInputProps)
     recognitionRef.current.start();
   }
 
+  const parserTypeLabel = lastResult?.parserResult.type
+    ? lastResult.parserResult.type.replaceAll("_", " ")
+    : null;
+
+  const parserPayload = lastResult?.parserResult.payload;
+
   return (
     <section
       id="voice-capture"
@@ -191,10 +198,69 @@ export function VoiceTranscriptInput({ onProcessed }: VoiceTranscriptInputProps)
 
       {lastResult ? (
         <div className="mt-5 rounded-2xl border border-border bg-panelElevated p-4">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">Parser result</p>
-          <pre className="mt-3 overflow-x-auto text-xs text-foreground">
-            {JSON.stringify(lastResult, null, 2)}
-          </pre>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">Transcript preview</p>
+              <h3 className="mt-2 text-base font-semibold text-foreground">
+                {parserTypeLabel ? `Detected ${parserTypeLabel}` : "No parser match"}
+              </h3>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 uppercase tracking-[0.18em]">
+                {lastResult.source}
+              </span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 uppercase tracking-[0.18em]">
+                {lastResult.parserResult.confidence} confidence
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <div className="rounded-2xl border border-white/10 bg-panel px-4 py-3">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-muted">
+                <Mic className="h-3.5 w-3.5" />
+                Original
+              </div>
+              <p className="mt-2 text-sm leading-6 text-foreground">{lastResult.transcript}</p>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-panel px-4 py-3 md:col-span-2">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-muted">
+                <Waves className="h-3.5 w-3.5" />
+                Normalized text
+              </div>
+              <p className="mt-2 text-sm leading-6 text-foreground">{lastResult.normalizedTranscript}</p>
+            </div>
+          </div>
+
+          {parserPayload ? (
+            <div className="mt-4 rounded-2xl border border-white/10 bg-panel px-4 py-4">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-muted">
+                <Sparkles className="h-3.5 w-3.5" />
+                Parsed fields
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {Object.entries(parserPayload).map(([key, value]) => (
+                  <div key={key} className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                      {key.replaceAll(/([A-Z])/g, " $1").trim()}
+                    </p>
+                    <p className="mt-2 text-sm font-medium text-foreground">
+                      {typeof value === "string" || typeof value === "number"
+                        ? String(value)
+                        : JSON.stringify(value)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {lastResult.parserResult.type === null ? (
+            <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-100">
+              {lastResult.parserResult.reason}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </section>

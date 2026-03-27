@@ -10,9 +10,9 @@ import { normalizeInput } from "@/lib/ai/parsers/utils";
 const parsers: TradeMessageParser[] = [
   parsePartialExit,
   parseCloseTrade,
-  parseLogEmotion,
   parseUpdateTrade,
   parseCreateTrade,
+  parseLogEmotion,
   parseAddNote
 ];
 

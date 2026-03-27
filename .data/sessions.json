@@ -1,0 +1,63 @@
+[
+  {
+    "id": "session_656cccf6-d9c3-4b90-b74d-60af12987b52",
+    "userId": "user_123",
+    "date": "2026-03-27T04:00:00.000Z",
+    "transcript": "TSLA long, entry 0.15, planned 0.1, stop 0.1, target 0.2, 300 shares, feeling Hesitant",
+    "extractedData": {
+      "trades": [
+        {
+          "ticker": "TSLA",
+          "action": "long",
+          "price": 0.15,
+          "stopLoss": 0.1,
+          "takeProfit": 0.2
+        }
+      ],
+      "emotions": [
+        "Hesitant"
+      ],
+      "notes": [
+        "bull"
+      ]
+    },
+    "summary": "TSLA long journal entry saved at 0.15.",
+    "conclusions": [
+      "Market: bull"
+    ],
+    "markdownDebrief": "## Journal Entry\n\n- Ticker: TSLA\n- Side: long\n- Entry: 0.15\n- Stop: 0.1\n- Target: 0.2\n- Emotion: Hesitant",
+    "overallEmotion": "Hesitant",
+    "createdAt": "2026-03-27T14:14:37.921Z"
+  },
+  {
+    "id": "session_0a232276-20d3-4297-acc3-9a0a8ff3fe4b",
+    "userId": "user_123",
+    "date": "2026-03-26T04:00:00.000Z",
+    "transcript": "AAPL long 220 stop 215 target 230 feeling calm",
+    "extractedData": {
+      "trades": [
+        {
+          "ticker": "AAPL",
+          "action": "long",
+          "price": 220,
+          "stopLoss": 215,
+          "takeProfit": 230
+        }
+      ],
+      "emotions": [
+        "Calm"
+      ],
+      "notes": [
+        "momentum continuation"
+      ]
+    },
+    "summary": "AAPL long journal entry saved at 220.",
+    "conclusions": [
+      "Strategy: breakout",
+      "Reason: momentum continuation"
+    ],
+    "markdownDebrief": "## Journal Entry\n\n- Ticker: AAPL\n- Side: long\n- Entry: 220",
+    "overallEmotion": "Calm",
+    "createdAt": "2026-03-26T19:51:43.549Z"
+  }
+]

@@ -13,13 +13,13 @@ export function AIInsights({ insights }: AIInsightsProps) {
   const getTypeColor = (type: string) => {
     switch (type) {
       case 'strength':
-        return 'text-green-600 bg-green-50 border-green-200';
+        return 'text-green-400 bg-green-500/10 border-green-500/20';
       case 'improvement':
-        return 'text-blue-600 bg-blue-50 border-blue-200';
+        return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
       case 'pattern':
-        return 'text-purple-600 bg-purple-50 border-purple-200';
+        return 'text-purple-400 bg-purple-500/10 border-purple-500/20';
       default:
-        return 'text-gray-600 bg-gray-50 border-gray-200';
+        return 'text-muted bg-white/5 border-white/10';
     }
   };
 

@@ -5,12 +5,16 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Clock, Mic, TrendingUp, TrendingDown, Minus, FileText, Lightbulb, Heart } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { GoalsVsActual } from "@/components/live-session/GoalsVsActual";
+import ReactMarkdown from "react-markdown";
 
 interface Session {
   id: string;
   userId: string;
   date: string;
   transcript: string;
+  markdownDebrief?: string;
+  overallEmotion?: string;
+  totalPnl?: number;
   extractedData: {
     trades?: Array<{
       ticker?: string;
@@ -38,16 +42,27 @@ export default function SessionDetailPage() {
 
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'transcript' | 'trades' | 'insights'>('transcript');
 
   useEffect(() => {
     const fetchSession = async () => {
+      setLoading(true);
+      setError(null);
+
       try {
-        const response = await fetch(`/api/sessions?sessionId=${sessionId}`);
+        const response = await fetch(`/api/sessions?userId=user_123&sessionId=${sessionId}`);
         const sessionData = await response.json();
+
+        if (!response.ok) {
+          throw new Error(sessionData?.error || 'Failed to fetch session');
+        }
+
         setSession(sessionData);
       } catch (error) {
         console.error("Failed to fetch session:", error);
+        setSession(null);
+        setError(error instanceof Error ? error.message : 'Failed to fetch session');
       } finally {
         setLoading(false);
       }
@@ -73,14 +88,14 @@ export default function SessionDetailPage() {
 
   const getEmotionColor = (emotion: string) => {
     const emotionColors: Record<string, string> = {
-      confident: 'bg-green-100 text-green-800',
-      nervous: 'bg-yellow-100 text-yellow-800',
-      excited: 'bg-blue-100 text-blue-800',
-      frustrated: 'bg-red-100 text-red-800',
-      calm: 'bg-purple-100 text-purple-800',
-      focused: 'bg-indigo-100 text-indigo-800'
+      confident: 'bg-green-500/10 text-green-400',
+      nervous: 'bg-yellow-500/10 text-yellow-400',
+      excited: 'bg-blue-500/10 text-blue-400',
+      frustrated: 'bg-red-500/10 text-red-400',
+      calm: 'bg-purple-500/10 text-purple-400',
+      focused: 'bg-indigo-500/10 text-indigo-400'
     };
-    return emotionColors[emotion.toLowerCase()] || 'bg-gray-100 text-gray-800';
+    return emotionColors[emotion.toLowerCase()] || 'bg-white/5 text-muted';
   };
 
   if (loading) {
@@ -104,11 +119,11 @@ export default function SessionDetailPage() {
       <div className="space-y-8">
         <Header
           eyebrow="Session Details"
-          title="Session not found"
-          description="The requested session could not be found."
+          title={error ? 'Unable to load session' : 'Session not found'}
+          description={error ? 'The session request failed before the page could render.' : 'The requested session could not be found.'}
         />
         <div className="rounded-3xl border border-border bg-panelElevated p-6 shadow-panel text-center">
-          <p className="text-muted mb-4">This session may have been deleted or you may not have access to it.</p>
+          <p className="text-muted mb-4">{error || 'This session may have been deleted or you may not have access to it.'}</p>
           <button
             onClick={() => router.push('/history')}
             className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-accentForeground hover:bg-accent/90 transition-colors"
@@ -153,7 +168,31 @@ export default function SessionDetailPage() {
       <div className="rounded-3xl border border-border bg-panelElevated p-6 shadow-panel">
         <h2 className="text-lg font-semibold text-foreground mb-3">Session Summary</h2>
         <p className="text-foreground">{session.summary}</p>
+        {(session.overallEmotion || session.totalPnl !== undefined) && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {session.overallEmotion && (
+              <span className="rounded-md bg-purple-500/10 px-2 py-1 text-xs font-medium text-purple-400">
+                {session.overallEmotion}
+              </span>
+            )}
+            {session.totalPnl !== undefined && session.totalPnl !== null && (
+              <span className={`rounded-md px-2 py-1 text-xs font-medium ${session.totalPnl >= 0 ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                P&L: ${session.totalPnl}
+              </span>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* AI Markdown Debrief */}
+      {session.markdownDebrief && (
+        <div className="rounded-3xl border border-border bg-panelElevated p-6 shadow-panel">
+          <h2 className="text-lg font-semibold text-foreground mb-4">AI Session Debrief</h2>
+          <div className="prose prose-invert max-w-none prose-headings:text-foreground prose-p:text-muted prose-strong:text-foreground prose-li:text-muted prose-code:text-accent">
+            <ReactMarkdown>{session.markdownDebrief}</ReactMarkdown>
+          </div>
+        </div>
+      )}
 
       {/* Daily Goals */}
       {session.dailyGoals && (session.dailyGoals.maxTrades > 0 || session.dailyGoals.profitTarget > 0) && (

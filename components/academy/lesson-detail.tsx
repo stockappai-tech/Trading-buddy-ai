@@ -2,7 +2,21 @@
 
 import { ArrowLeft, Clock, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Lesson } from "@/app/(app)/academy/page";
+
+interface Lesson {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  difficulty: "beginner" | "intermediate" | "advanced";
+  estimatedTime: number;
+  content: {
+    introduction: string;
+    sections: { title: string; content: string; keyPoints?: string[] }[];
+    conclusion: string;
+  };
+  tags: string[];
+}
 
 type LessonDetailProps = {
   lesson: Lesson;

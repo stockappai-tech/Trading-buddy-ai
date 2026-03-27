@@ -40,6 +40,7 @@ export interface BrowserSpeechRecognition extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
+  onstart?: (() => void) | null;
   onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
   onerror: ((event: BrowserSpeechRecognitionErrorEvent) => void) | null;
   onend: (() => void) | null;
@@ -59,12 +60,16 @@ export type SessionProcessingResult = {
       stopLoss?: number;
       takeProfit?: number;
       pnl?: number;
+      confidence?: number;
     }>;
     emotions?: string[];
     notes?: string[];
   };
   summary: string;
   conclusions: string[];
+  markdownDebrief?: string;
+  overallEmotion?: string;
+  totalPnl?: number;
 };
 
 export type BrowserSpeechRecognitionConstructor = new () => BrowserSpeechRecognition;

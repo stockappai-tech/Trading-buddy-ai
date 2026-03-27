@@ -5,30 +5,40 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   ChartNoAxesColumn,
+  Crown,
   GraduationCap,
   History,
   House,
+  Lock,
   MessageSquare,
   Mic,
-  Settings2
+  Settings2,
+  Star,
+  Zap,
 } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { useSubscription } from "@/lib/hooks/useSubscription";
+import { UpgradeModal } from "@/components/ui/upgrade-modal";
 
 const tabs = [
   { href: "/dashboard", label: "Home", icon: House },
   { href: "/journal", label: "Journal", icon: BookOpen },
   { href: "/history", label: "History", icon: History },
-  { href: "/academy", label: "Academy", icon: GraduationCap },
-  { href: "/coach", label: "Coach", icon: MessageSquare },
+  { href: "/watchlist", label: "Watchlist", icon: Star },
+  { href: "/academy", label: "Academy", icon: GraduationCap, requiresPro: true },
+  { href: "/coach", label: "Coach", icon: MessageSquare, requiresPro: true },
   { href: "/analytics", label: "Analytics", icon: ChartNoAxesColumn },
+  { href: "/pricing", label: "Pricing", icon: Zap },
   { href: "/profile", label: "Profile", icon: Settings2 }
 ] as const;
 
 export function BottomTabBar() {
   const pathname = usePathname();
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const { tier, badge, features } = useSubscription();
 
   return (
     <>
@@ -113,29 +123,66 @@ export function BottomTabBar() {
           </nav>
 
           <div className="mt-6 rounded-3xl border border-accent/20 bg-accent/5 p-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
-              Premium Feature
-            </p>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-foreground">AI Coach</span>
-              <span className="pill-status border-accent/20 bg-accent/10 text-accent">Unlocked</span>
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+                Your Plan
+              </p>
+              <span className={cn(
+                "text-sm font-bold",
+                tier === "elite" ? "text-yellow-400" : tier === "pro" ? "text-accent" : "text-muted"
+              )}>
+                {badge}
+              </span>
             </div>
-            <p className="mt-1 text-xs text-muted">
-              Personalized trading advice with three coaching personas
-            </p>
-          </div>
-
-          <div className="mt-4 rounded-3xl border border-accent/20 bg-accent/5 p-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
-              Premium Feature
-            </p>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-foreground">Trading Academy</span>
-              <span className="pill-status border-accent/20 bg-accent/10 text-accent">Unlocked</span>
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              Structured lessons on techniques, risk management, and psychology
-            </p>
+            {tier === "free" ? (
+              <>
+                <p className="mt-2 text-xs text-muted">
+                  Upgrade to unlock AI Coach, Academy, real-time quotes, and more.
+                </p>
+                <Link
+                  href="/pricing"
+                  className="button-primary mt-3 h-10 w-full gap-2 text-sm"
+                >
+                  <Zap className="h-4 w-4" />
+                  Upgrade Now
+                </Link>
+              </>
+            ) : (
+              <>
+                <div className="mt-2 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className={features.coachAccess ? "text-accent" : "text-muted/40"}>●</span>
+                    <span className={features.coachAccess ? "text-foreground" : "text-muted"}>AI Coach</span>
+                    {features.coachAccess
+                      ? <span className="pill-status border-accent/20 bg-accent/10 text-accent text-[10px]">Active</span>
+                      : <Lock className="h-3 w-3 text-muted/40" />}
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className={features.academyAccess ? "text-accent" : "text-muted/40"}>●</span>
+                    <span className={features.academyAccess ? "text-foreground" : "text-muted"}>Academy</span>
+                    {features.academyAccess
+                      ? <span className="pill-status border-accent/20 bg-accent/10 text-accent text-[10px]">Active</span>
+                      : <Lock className="h-3 w-3 text-muted/40" />}
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className={features.brokerIntegration ? "text-yellow-400" : "text-muted/40"}>●</span>
+                    <span className={features.brokerIntegration ? "text-foreground" : "text-muted"}>Broker</span>
+                    {features.brokerIntegration
+                      ? <span className="pill-status border-yellow-500/20 bg-yellow-500/10 text-yellow-400 text-[10px]">Active</span>
+                      : <Lock className="h-3 w-3 text-muted/40" />}
+                  </div>
+                </div>
+                {tier === "pro" && (
+                  <Link
+                    href="/pricing"
+                    className="mt-3 flex items-center gap-1.5 text-xs text-yellow-400 hover:underline"
+                  >
+                    <Crown className="h-3.5 w-3.5" />
+                    Upgrade to Elite
+                  </Link>
+                )}
+              </>
+            )}
           </div>
         </div>
 
@@ -158,6 +205,7 @@ export function BottomTabBar() {
         <div className="pointer-events-auto relative w-full max-w-md">
           <nav className="tabbar-shell flex items-end justify-between px-5 pb-3 pt-3">
             <div className="flex flex-1 justify-between pr-9">
+              {/* Left side: Dashboard, Journal, History, Watchlist */}
               {tabs.slice(0, 4).map((tab) => {
                 const Icon = tab.icon;
                 const isActive = pathname === tab.href;
@@ -166,7 +214,7 @@ export function BottomTabBar() {
                   <Link
                     key={tab.href}
                     href={tab.href}
-                    className="flex min-w-[68px] flex-col items-center gap-1 rounded-2xl px-2 py-2"
+                    className="flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2"
                   >
                     <div
                       className={cn(
@@ -203,6 +251,7 @@ export function BottomTabBar() {
             </Link>
 
             <div className="flex flex-1 justify-between pl-9">
+              {/* Right side: Academy, Coach, Analytics, Profile */}
               {tabs.slice(4).map((tab) => {
                 const Icon = tab.icon;
                 const isActive = pathname === tab.href;
@@ -211,7 +260,7 @@ export function BottomTabBar() {
                   <Link
                     key={tab.href}
                     href={tab.href}
-                    className="flex min-w-[68px] flex-col items-center gap-1 rounded-2xl px-2 py-2"
+                    className="flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2"
                   >
                     <div
                       className={cn(
@@ -236,6 +285,12 @@ export function BottomTabBar() {
           </nav>
         </div>
       </div>
+
+      <UpgradeModal
+        open={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        highlightTier="pro"
+      />
     </>
   );
 }

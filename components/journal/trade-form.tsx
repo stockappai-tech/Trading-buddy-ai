@@ -1,13 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { z } from "zod";
 
 import { FormField } from "@/components/forms/form-field";
 import { FormInput } from "@/components/forms/form-input";
 import { FormSelect } from "@/components/forms/form-select";
 import { FormTextarea } from "@/components/forms/form-textarea";
+import { cn } from "@/lib/utils";
 import { tradeSideSchema } from "@/lib/validators/trade";
+import type { VoiceTranscriptProcessingResult } from "@/lib/voice/types";
+
+const emotionOptions = [
+  "Calm",
+  "Focused",
+  "Confident",
+  "Nervous",
+  "Hesitant",
+  "Frustrated",
+  "Fearful",
+  "Greedy",
+  "Impulsive"
+] as const;
 
 const tradeFormSchema = z.object({
   ticker: z
@@ -25,11 +40,18 @@ const tradeFormSchema = z.object({
   takeProfit: z.number().nonnegative("Take profit must be zero or greater.").optional(),
   sharesFilled: z.number().nonnegative("Shares filled must be zero or greater.").optional(),
   entryReason: z.string().trim().max(500, "Entry reason must be 500 characters or fewer.").optional().or(z.literal("")),
-  marketCondition: z.string().trim().max(250, "Market condition must be 250 characters or fewer.").optional().or(z.literal(""))
+  marketCondition: z.string().trim().max(250, "Market condition must be 250 characters or fewer.").optional().or(z.literal("")),
+  emotion: z.string().trim().max(64, "Emotion must be 64 characters or fewer.").optional().or(z.literal(""))
 });
 
 export type TradeFormValues = z.infer<typeof tradeFormSchema>;
 type TradeFormErrors = Partial<Record<keyof TradeFormValues, string>>;
+
+type TradeFormProps = {
+  prefill?: Partial<TradeFormValues> | null;
+  prefillLabel?: string | null;
+  processedResult?: VoiceTranscriptProcessingResult | null;
+};
 
 const defaultValues: TradeFormValues = {
   ticker: "",
@@ -41,7 +63,8 @@ const defaultValues: TradeFormValues = {
   takeProfit: undefined,
   sharesFilled: undefined,
   entryReason: "",
-  marketCondition: ""
+  marketCondition: "",
+  emotion: ""
 };
 
 function optionalNumber(value: string) {
@@ -53,17 +76,110 @@ function optionalNumber(value: string) {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-export function TradeForm() {
+function buildTranscriptFromValues(values: TradeFormValues) {
+  return [
+    values.ticker && values.side ? `${values.ticker} ${values.side}` : values.ticker,
+    values.actualEntry !== undefined ? `entry ${values.actualEntry}` : undefined,
+    values.plannedEntry !== undefined ? `planned ${values.plannedEntry}` : undefined,
+    values.stopLoss !== undefined ? `stop ${values.stopLoss}` : undefined,
+    values.takeProfit !== undefined ? `target ${values.takeProfit}` : undefined,
+    values.sharesFilled !== undefined ? `${values.sharesFilled} shares` : undefined,
+    values.strategy ? `${values.strategy} setup` : undefined,
+    values.emotion ? `feeling ${values.emotion}` : undefined,
+    values.entryReason ? values.entryReason : undefined,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function buildSessionPayload(
+  values: TradeFormValues,
+  processedResult?: VoiceTranscriptProcessingResult | null
+) {
+  const transcript = processedResult?.transcript || buildTranscriptFromValues(values);
+  const action = values.side === "long" ? "long" : "short";
+  const entryPrice = values.actualEntry ?? values.plannedEntry;
+
+  return {
+    userId: "user_123",
+    transcript,
+    extractedData: {
+      trades: [
+        {
+          ticker: values.ticker,
+          action,
+          price: entryPrice,
+          stopLoss: values.stopLoss,
+          takeProfit: values.takeProfit,
+        },
+      ],
+      emotions: values.emotion ? [values.emotion] : [],
+      notes: [values.entryReason, values.marketCondition].filter(Boolean),
+    },
+    summary: `${values.ticker} ${values.side} journal entry saved${entryPrice !== undefined ? ` at ${entryPrice}` : ""}.`,
+    conclusions: [
+      values.strategy ? `Strategy: ${values.strategy}` : null,
+      values.marketCondition ? `Market: ${values.marketCondition}` : null,
+      values.entryReason ? `Reason: ${values.entryReason}` : null,
+    ].filter(Boolean),
+    markdownDebrief: `## Journal Entry\n\n- Ticker: ${values.ticker}\n- Side: ${values.side}\n- Entry: ${entryPrice ?? "Not set"}\n- Stop: ${values.stopLoss ?? "Not set"}\n- Target: ${values.takeProfit ?? "Not set"}\n- Emotion: ${values.emotion || "Not set"}`,
+    overallEmotion: values.emotion || undefined,
+  };
+}
+
+function buildOpenTradePayload(values: TradeFormValues) {
+  const entryPrice = values.actualEntry ?? values.plannedEntry;
+
+  if (entryPrice === undefined) {
+    return null;
+  }
+
+  return {
+    userId: "user_123",
+    ticker: values.ticker,
+    side: values.side,
+    status: "open" as const,
+    strategy: values.strategy || null,
+    plannedEntry: values.plannedEntry ?? entryPrice,
+    actualEntry: entryPrice,
+    stopLoss: values.stopLoss,
+    takeProfit: values.takeProfit,
+    sharesFilled: values.sharesFilled,
+    entryReason: values.entryReason || null,
+    marketCondition: values.marketCondition || null,
+    emotion: values.emotion || null,
+  };
+}
+
+export function TradeForm({ prefill, prefillLabel, processedResult }: TradeFormProps) {
+  const router = useRouter();
   const [values, setValues] = useState<TradeFormValues>(defaultValues);
   const [errors, setErrors] = useState<TradeFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!prefill) {
+      return;
+    }
+
+    setValues((current) => ({
+      ...current,
+      ...Object.fromEntries(
+        Object.entries(prefill).filter(([, value]) => value !== undefined)
+      ),
+    }));
+    setErrors({});
+    setIsSubmitSuccessful(false);
+  }, [prefill]);
 
   const fields = useMemo(
     () => ({
       ticker: {
         value: values.ticker,
-        onChange: (value: string) => setValues((current) => ({ ...current, ticker: value }))
+        onChange: (value: string) =>
+          setValues((current) => ({ ...current, ticker: value.toUpperCase() }))
       },
       side: {
         value: values.side,
@@ -108,6 +224,11 @@ export function TradeForm() {
         value: values.marketCondition ?? "",
         onChange: (value: string) =>
           setValues((current) => ({ ...current, marketCondition: value }))
+      },
+      emotion: {
+        value: values.emotion ?? "",
+        onChange: (value: string) =>
+          setValues((current) => ({ ...current, emotion: value }))
       }
     }),
     [values]
@@ -117,6 +238,7 @@ export function TradeForm() {
     event.preventDefault();
     setIsSubmitting(true);
     setIsSubmitSuccessful(false);
+    setSubmitMessage(null);
 
     const result = tradeFormSchema.safeParse(values);
 
@@ -136,11 +258,52 @@ export function TradeForm() {
     }
 
     setErrors({});
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    console.log("Trade form payload", result.data);
-    setValues(result.data);
-    setIsSubmitting(false);
-    setIsSubmitSuccessful(true);
+    try {
+      const response = await fetch("/api/sessions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(buildSessionPayload(result.data, processedResult)),
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload?.error || "Failed to save journal entry");
+      }
+
+      const openTradePayload = buildOpenTradePayload(result.data);
+
+      if (openTradePayload) {
+        const tradeResponse = await fetch("/api/trades", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(openTradePayload),
+        });
+
+        const tradePayload = await tradeResponse.json();
+        if (!tradeResponse.ok) {
+          throw new Error(
+            tradePayload?.error?.message ?? tradePayload?.error ?? "Failed to create open trade"
+          );
+        }
+      }
+
+      setValues(defaultValues);
+      setIsSubmitSuccessful(true);
+      setSubmitMessage("Saved to history and open trades.");
+
+      if (payload?.session?.id) {
+        router.push(`/history/${payload.session.id}`);
+        router.refresh();
+      }
+    } catch (error) {
+      setSubmitMessage(error instanceof Error ? error.message : "Failed to save journal entry");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -151,6 +314,15 @@ export function TradeForm() {
           Built with TypeScript and Zod validation so it can post directly to the trade API later.
         </p>
       </div>
+
+      {prefillLabel ? (
+        <div className="mt-4 rounded-2xl border border-accent/20 bg-accent/10 px-4 py-3">
+          <p className="text-sm font-medium text-foreground">{prefillLabel}</p>
+          <p className="mt-1 text-xs text-muted">
+            Parsed fields were pushed into the form automatically. Review and adjust before saving.
+          </p>
+        </div>
+      ) : null}
 
       <form className="mt-6 space-y-6" onSubmit={handleSubmit}>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -272,11 +444,57 @@ export function TradeForm() {
           />
         </FormField>
 
+        <div className="rounded-3xl border border-border bg-panelElevated p-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-foreground">Emotion tab</h3>
+            <p className="text-sm text-muted">
+              Tag the dominant feeling around the trade so review data stays psychologically useful.
+            </p>
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {emotionOptions.map((emotion) => {
+              const isSelected = fields.emotion.value === emotion;
+
+              return (
+                <button
+                  key={emotion}
+                  type="button"
+                  onClick={() => fields.emotion.onChange(isSelected ? "" : emotion)}
+                  className={cn(
+                    "rounded-2xl border px-4 py-3 text-left text-sm font-medium transition-all",
+                    isSelected
+                      ? "border-accent/25 bg-accent/12 text-foreground"
+                      : "border-border bg-panel text-muted hover:border-accent/20 hover:bg-accent/5 hover:text-foreground"
+                  )}
+                >
+                  {emotion}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
+            <span>
+              {fields.emotion.value ? `Selected: ${fields.emotion.value}` : "No emotion selected yet"}
+            </span>
+            {fields.emotion.value ? (
+              <button
+                type="button"
+                onClick={() => fields.emotion.onChange("")}
+                className="text-accent transition-opacity hover:opacity-80"
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+
         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted">
             {isSubmitSuccessful
-              ? "Form validated successfully. Ready to connect to the backend route."
-              : "Submitting is stubbed for now. This form is prepared for backend integration."}
+              ? (submitMessage ?? "Saved to history.")
+              : submitMessage ?? "Saving creates a session record that appears in History."}
           </div>
           <button
             type="submit"

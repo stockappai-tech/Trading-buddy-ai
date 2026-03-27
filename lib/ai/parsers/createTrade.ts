@@ -16,10 +16,19 @@ export const parseCreateTrade: TradeMessageParser = (input) => {
 
   const side = extractSide(normalizedText);
   const ticker = extractTicker(normalizedText);
+  const isWatching = /\bwatching\b/i.test(normalizedText);
+  const hasPlannedEntryCue =
+    isWatching || /\bplanned entry\b/i.test(normalizedText) || /\bplan(?:ned)?\b/i.test(normalizedText);
+  const hasActualEntryCue =
+    /\bactual entry\b/i.test(normalizedText) ||
+    /\bentered\b/i.test(normalizedText) ||
+    /\bfilled\b/i.test(normalizedText) ||
+    /\b(?:long|short)\s+\d+(?:\.\d+)?\b/i.test(normalizedText) ||
+    /\bat\s+\d+(?:\.\d+)?\b/i.test(normalizedText);
 
   const isCreateIntent =
     Boolean(side && ticker) ||
-    /\bwatching\b/i.test(normalizedText) ||
+    isWatching ||
     /\bentering\b/i.test(normalizedText) ||
     /\bentry\b/i.test(normalizedText);
 
@@ -37,13 +46,16 @@ export const parseCreateTrade: TradeMessageParser = (input) => {
       ticker,
       side,
       strategy: extractStrategy(normalizedText),
-      plannedEntry: /\bwatching\b/i.test(normalizedText) ? entry : undefined,
-      actualEntry: /\b(at|entered|entering|long|short)\b/i.test(lowered) ? entry : undefined,
+      plannedEntry: hasPlannedEntryCue ? entry : undefined,
+      actualEntry:
+        entry !== undefined && (hasActualEntryCue || (!hasPlannedEntryCue && Boolean(side)))
+          ? entry
+          : undefined,
       stopLoss: extractStopLoss(normalizedText),
       takeProfit: extractTakeProfit(normalizedText),
       sharesFilled: extractShares(normalizedText),
       entryReason: extractStrategy(normalizedText),
-      status: /\bwatching\b/i.test(normalizedText) ? "planned" : "open"
+      status: isWatching ? "planned" : "open"
     }
   };
 };

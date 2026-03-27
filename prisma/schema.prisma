@@ -8,14 +8,23 @@ datasource db {
 }
 
 model User {
-  id             String         @id @default(uuid()) @db.Uuid
-  email          String         @unique
-  displayName    String?
-  timezone       String         @default("America/New_York")
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  trades         Trade[]
-  dailySummaries DailySummary[]
+  id                    String         @id @default(uuid()) @db.Uuid
+  email                 String         @unique
+  displayName           String?
+  timezone              String         @default("America/New_York")
+  isPremium             Boolean        @default(false)
+  coachPersona          String         @default("expert_companion")
+  coachVoice            String?
+  coachToneInstructions Json?
+  coachFeedback         Json?
+  watchlist             String[]       @default([])
+  newsAlertTime         String?        @default("07:30")
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  trades                Trade[]
+  dailySummaries        DailySummary[]
+  sessions              Session[]
+  insights              Insight[]
 }
 
 model Trade {
@@ -159,4 +168,42 @@ enum EmotionStage {
   pre
   during
   post
+}
+
+model Session {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  date                DateTime  @db.Date
+  transcript          String?
+  extractedData       Json?
+  summary             String?
+  conclusions         String[]
+  dailyGoals          Json?
+  durationMs          Int?
+  overallEmotion      String?
+  markdownDebrief     String?
+  followedRules       Boolean   @default(false)
+  manualInterventions Int       @default(0)
+  totalPnl            Decimal?  @db.Decimal(14, 2)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  insights            Insight[]
+
+  @@index([userId, date(sort: Desc)])
+}
+
+model Insight {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  date       DateTime @db.Date
+  conclusion String
+  type       String   @default("observation")
+  sessionId  String?  @db.Uuid
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session    Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date(sort: Desc)])
+  @@index([sessionId])
 }

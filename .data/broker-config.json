@@ -1,0 +1,10 @@
+{
+  "provider": "alpaca",
+  "apiKey": "",
+  "secretKey": "",
+  "paper": true,
+  "enabled": true,
+  "syncIntervalMs": 30000,
+  "lastSyncAt": null,
+  "lastSyncError": null
+}

@@ -7,11 +7,14 @@ import { PerformanceChart } from "@/components/analytics/performance-chart";
 import { AIInsights } from "@/components/analytics/ai-insights";
 import { Header } from "@/components/layout/header";
 import { mockTrades } from "@/lib/mock-data";
+import { Flame, Brain } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface DashboardStats {
   totalTrades: number;
   netPnl: number;
   winRate: number;
+  disciplineStreak: number;
 }
 
 interface PerformanceData {
@@ -28,32 +31,31 @@ interface AIInsight {
   type: 'strength' | 'improvement' | 'pattern';
 }
 
+interface EmotionWinRate {
+  emotion: string;
+  winRate: number;
+  trades: number;
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
   const [insights, setInsights] = useState<AIInsight[]>([]);
+  const [emotionStats, setEmotionStats] = useState<EmotionWinRate[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        // For now, using mock data until we have real user data
-        // In a real app, you'd get the userId from authentication
         const mockUserId = "user_123";
 
-        // Fetch today's stats
-        const today = new Date();
-        const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
-
-        // Mock API call - replace with real fetch when backend is ready
         const mockStats: DashboardStats = {
           totalTrades: 6,
           netPnl: 420,
-          winRate: 60
+          winRate: 60,
+          disciplineStreak: 4,
         };
 
-        // Mock performance data for the last 7 days
         const mockPerformanceData: PerformanceData[] = [];
         for (let i = 6; i >= 0; i--) {
           const date = new Date();
@@ -66,19 +68,33 @@ export default function DashboardPage() {
           });
         }
 
-        // Fetch AI insights
-        const insightsResponse = await fetch(`/api/insights?userId=${mockUserId}&limit=5`);
-        const insightsData = await insightsResponse.json();
-        const insights: AIInsight[] = insightsData.map((item: any) => ({
-          id: item.id,
-          date: item.date,
-          conclusion: item.conclusion,
-          type: item.type
-        }));
+        const mockEmotionStats: EmotionWinRate[] = [
+          { emotion: "Focused", winRate: 72, trades: 18 },
+          { emotion: "Confident", winRate: 65, trades: 12 },
+          { emotion: "Calm", winRate: 61, trades: 8 },
+          { emotion: "Anxious", winRate: 38, trades: 6 },
+          { emotion: "FOMO", winRate: 22, trades: 4 },
+          { emotion: "Revenge", winRate: 15, trades: 3 },
+        ];
+
+        let fetchedInsights: AIInsight[] = [];
+        try {
+          const insightsResponse = await fetch(`/api/insights?userId=${mockUserId}&limit=5`);
+          const insightsData = await insightsResponse.json();
+          fetchedInsights = insightsData.map((item: { id: string; date: string; conclusion: string; type: string }) => ({
+            id: item.id,
+            date: item.date,
+            conclusion: item.conclusion,
+            type: item.type,
+          }));
+        } catch {
+          /* insights API may not exist yet */
+        }
 
         setStats(mockStats);
         setPerformanceData(mockPerformanceData);
-        setInsights(insights);
+        setInsights(fetchedInsights);
+        setEmotionStats(mockEmotionStats);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
       } finally {
@@ -107,9 +123,10 @@ export default function DashboardPage() {
       hint: "Percentage of winning trades today."
     },
     {
-      label: "Emotional Status",
-      value: "Focused",
-      hint: "Based on recent session analysis."
+      label: "Discipline Streak",
+      value: `${stats.disciplineStreak} days`,
+      hint: "Consecutive sessions following your rules.",
+      tone: "positive" as const,
     }
   ] : [];
 
@@ -159,20 +176,51 @@ export default function DashboardPage() {
           description="Latest trades and active positions ready for note, emotion, and exit updates."
           trades={mockTrades}
         />
-        <div className="rounded-3xl border border-border bg-panelElevated p-6 shadow-panel">
-          <h2 className="text-lg font-semibold text-foreground">Session radar</h2>
-          <div className="mt-4 grid gap-3">
-            <div className="rounded-2xl border border-border bg-background/20 p-4">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">Risk</p>
-              <p className="mt-2 text-sm text-foreground">Hold size steady after losses.</p>
+
+        {/* Psychology Map + Discipline Streak */}
+        <div className="space-y-6">
+          {/* Discipline Streak */}
+          <div className="rounded-3xl border border-border bg-panelElevated p-6 shadow-panel">
+            <div className="flex items-center gap-3 mb-4">
+              <Flame className="h-5 w-5 text-orange-400" />
+              <h2 className="text-lg font-semibold text-foreground">Discipline Streak</h2>
             </div>
-            <div className="rounded-2xl border border-border bg-background/20 p-4">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">Emotion</p>
-              <p className="mt-2 text-sm text-foreground">Calm early, more reactive after midday.</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-5xl font-bold text-orange-400">
+                {stats?.disciplineStreak ?? 0}
+              </span>
+              <span className="text-muted text-sm">consecutive days</span>
             </div>
-            <div className="rounded-2xl border border-border bg-background/20 p-4">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">Process</p>
-              <p className="mt-2 text-sm text-foreground">Capture stop and target changes immediately.</p>
+            <p className="mt-2 text-xs text-muted">
+              Sessions where you followed your rules with no manual interventions.
+            </p>
+          </div>
+
+          {/* Psychology Map */}
+          <div className="rounded-3xl border border-border bg-panelElevated p-6 shadow-panel">
+            <div className="flex items-center gap-3 mb-4">
+              <Brain className="h-5 w-5 text-purple-400" />
+              <h2 className="text-lg font-semibold text-foreground">Psychology Map</h2>
+            </div>
+            <p className="text-xs text-muted mb-4">Win rate by emotional state</p>
+            <div className="space-y-3">
+              {emotionStats.map((es) => (
+                <div key={es.emotion} className="space-y-1">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-foreground">{es.emotion}</span>
+                    <span className="text-muted">{es.winRate}% ({es.trades})</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        es.winRate >= 50 ? "bg-green-500" : "bg-red-500"
+                      )}
+                      style={{ width: `${es.winRate}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

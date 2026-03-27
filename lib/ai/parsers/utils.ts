@@ -23,6 +23,25 @@ const strategyWords = [
   "orb"
 ] as const;
 
+const reservedTickerWords = new Set([
+  "long",
+  "short",
+  "entry",
+  "at",
+  "stop",
+  "sl",
+  "target",
+  "tp",
+  "feeling",
+  "feel",
+  "good",
+  "great",
+  "bad",
+  "watching",
+  "entering",
+  "shares",
+]);
+
 export function normalizeInput(input: string) {
   return input.trim().replace(/\s+/g, " ");
 }
@@ -32,8 +51,9 @@ export function lowerInput(input: string) {
 }
 
 export function extractTicker(input: string) {
-  const matches = input.match(/\b[A-Z]{1,5}\b/g);
-  return matches?.[0];
+  const matches = input.match(/\b[A-Za-z]{1,5}\b/g);
+  const ticker = matches?.find((match) => !reservedTickerWords.has(match.toLowerCase()));
+  return ticker?.toUpperCase();
 }
 
 export function extractNumberAfterKeyword(input: string, keywords: string[]) {
@@ -47,7 +67,12 @@ export function extractNumberAfterKeyword(input: string, keywords: string[]) {
 
 export function extractEntryPrice(input: string) {
   const explicit = extractNumberAfterKeyword(input, ["entry", "at"]);
-  return explicit;
+  if (explicit !== undefined) {
+    return explicit;
+  }
+
+  const sideBasedMatch = input.match(/\b(?:long|short)\s+(\d+(?:\.\d+)?)/i);
+  return sideBasedMatch ? Number(sideBasedMatch[1]) : undefined;
 }
 
 export function extractStopLoss(input: string) {

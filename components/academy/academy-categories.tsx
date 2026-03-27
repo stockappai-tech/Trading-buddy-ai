@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { AcademyCategory } from "@/app/(app)/academy/page";
+
+type AcademyCategory = "techniques" | "risk-management" | "psychology";
 
 interface CategoryOption {
   id: AcademyCategory;
